@@ -19,6 +19,9 @@ private:
     double vertical_angle_diff_camera = 0.0f;
     godot::Vector3 player_movement_vector = godot::Vector3(0,0,0);
 
+    double horizontal_tracking_adjust_offset = -1.0f;
+    double vertical_tracking_adjust_offset = 9.5f;
+
     //boolean movement triggers
     bool bool_rotate_mech_right = false;
     bool bool_rotate_mech_left = false;

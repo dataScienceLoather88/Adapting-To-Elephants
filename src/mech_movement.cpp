@@ -107,13 +107,20 @@ void Mech_Movement::_physics_process(double delta){
     else if(this->move_mech_left){this->direction_vector.x = 1.0f; this->move_mech_left = false;}
     else {this->direction_vector.x = 0.0f;}
 
+
+    if(!this->activate_thrust && this->booster_time_left < this->booster_time_max){
+        this->booster_time_left += delta * 0.5f;
+        if(this->booster_time_left > this->booster_time_max){this->booster_time_left = this->booster_time_max;}
+    }
     if(this->activate_thrust){
-        if(velocity_vector.y < this->booster_limit){
+        if(velocity_vector.y < this->booster_limit && this->booster_time_left > 0.0f){
             velocity_vector.y += (this->vertical_acceleration * delta);
         }
-        this->activate_thrust = false;
+        //this->activate_thrust = false;
+        this->booster_time_left -= delta;
+        if(this->booster_time_left < 0.0f){this->booster_time_left = 0.0f;}
     }
-    else if (!this->is_on_floor()){ //is_on_floor() returns true on collision. SHould work cause negative y vector will be <0 if the mech collided with the floor
+    /*else*/ if (!this->is_on_floor()){ //is_on_floor() returns true on collision. SHould work cause negative y vector will be <0 if the mech collided with the floor
         if(velocity_vector.y > this->terminal_velocity){velocity_vector.y -= (this->gravity * delta);}
     }
 
@@ -296,6 +303,7 @@ void Mech_Movement::activate_move_mech_back() {this->move_mech_back = true;}
 void Mech_Movement::activate_move_mech_right() {this->move_mech_right = true;}
 void Mech_Movement::activate_move_mech_left() {this->move_mech_left = true;}
 void Mech_Movement::activate_activate_thrust() {this->activate_thrust = true;}
+void Mech_Movement::deactivate_activate_thrust() {this->activate_thrust = false;}
 void Mech_Movement::activate_fire_light_weapon() {this->fire_light_weapon = true;}
 
 void Mech_Movement::pass_down_projectile_mask_and_layer(uint32_t layer, uint32_t mask){

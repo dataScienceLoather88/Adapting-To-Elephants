@@ -22,14 +22,14 @@ void enemy_interface::_physics_process(double delta){
         return;
     }
 
-    if(this->horizontal_angle_diff_camera < 0){this->bool_rotate_mech_right = true;}
+    if(this->horizontal_angle_diff_camera < this->horizontal_tracking_adjust_offset){this->bool_rotate_mech_right = true;}
     else {this->bool_rotate_mech_right = false;}
-    if (this->horizontal_angle_diff_camera > 0) {this->bool_rotate_mech_left = true;}
+    if (this->horizontal_angle_diff_camera > this->horizontal_tracking_adjust_offset) {this->bool_rotate_mech_left = true;}
     else {this->bool_rotate_mech_left = false;}
 
-    if(this->vertical_angle_diff_camera < 9){this->bool_activate_look_down = true;}
+    if(this->vertical_angle_diff_camera < this->vertical_tracking_adjust_offset){this->bool_activate_look_down = true;}
     else {this->bool_activate_look_down = false;}
-    if (this->vertical_angle_diff_camera > 9) {this->bool_activate_look_up = true;}
+    if (this->vertical_angle_diff_camera > this->vertical_tracking_adjust_offset) {this->bool_activate_look_up = true;}
     else {this->bool_activate_look_up = false;}
 
     //0000000000000000000000000000
@@ -60,6 +60,7 @@ void enemy_interface::_physics_process(double delta){
     if(false){this->mech_movement_module_ptr->activate_move_mech_right();}
     if(false){this->mech_movement_module_ptr->activate_move_mech_left();}
     if(!true){this->mech_movement_module_ptr->activate_activate_thrust();}
+    else{this->mech_movement_module_ptr->deactivate_activate_thrust();}
     if(true){this->mech_movement_module_ptr->activate_fire_light_weapon();}
 }
 

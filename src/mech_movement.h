@@ -14,10 +14,14 @@ private:
     double air_resistance = 3.0f + 2.0f;
     double horizontal_ground_speed_limit = 10.0f + 10.0f;
     double horizontal_air_speed_limit = 15.0f + 15.0f;
-    double vertical_acceleration = 30.0f;
+    double vertical_acceleration = 30.0f + 10.0f;
     double booster_limit = 150.0f;
-    double gravity = 100.0f;
+    double gravity = 100.0f/4.0f;
     double terminal_velocity = -200.0f;
+
+    //booster limit variables
+    double booster_time_left = 3.0f/1.0f;
+    double booster_time_max = 3.0f/1.0f;
 
     //horizontal rotation variables
     double saddle_horizontal_rotation_degrees_per_second = 45.0f/2.0f;
@@ -87,6 +91,7 @@ public:
     void activate_move_mech_right();
     void activate_move_mech_left();
     void activate_activate_thrust();
+    void deactivate_activate_thrust();
     void activate_fire_light_weapon();
 
     void pass_down_projectile_mask_and_layer(uint32_t layer, uint32_t mask);
