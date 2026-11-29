@@ -28,12 +28,17 @@ private:
     bool bool_activate_look_up = false;
     bool bool_activate_look_down = false;
 
+    //obstacle detection stuff
+    godot::Dictionary raycast_result;
+    double ray_length = 75.0f;
+
 protected:
     static void _bind_methods();
 public:
     enemy_interface();
     ~enemy_interface();
     void receive_player_radar_ping(godot::Vector3 position);
+    void obstacle_single_raycast();
 
     void _process(double delta) override; 
     void _physics_process(double delta) override;   

@@ -7,6 +7,10 @@
 #include <godot_cpp/core/method_bind.hpp>
 #include <godot_cpp/classes/engine.hpp>
 
+#include <godot_cpp/classes/world3d.hpp>
+#include <godot_cpp/classes/physics_direct_space_state3d.hpp>
+#include <godot_cpp/classes/physics_ray_query_parameters3d.hpp>
+
 enemy_interface::enemy_interface(){}
 enemy_interface::~enemy_interface(){}
 
@@ -22,6 +26,23 @@ void enemy_interface::_physics_process(double delta){
         return;
     }
 
+    //raycastying and obstacle detection
+    this->obstacle_single_raycast();
+    if (!this->raycast_result.is_empty()) {
+        godot::Vector3 hit_pos = this->raycast_result["position"];
+        godot::Vector3 hit_normal = this->raycast_result["normal"];
+        godot::Object *collider = godot::Object::cast_to<godot::Object>(this->raycast_result["collider"]);
+
+        godot::UtilityFunctions::print(
+            "Ray Hit | Pos: ", hit_pos,
+            " | Normal: ", hit_normal,
+            " | Collider: ", collider ? collider->get_class() : "null"
+        );
+    } else {
+        godot::UtilityFunctions::print("Ray Miss");
+    }
+
+    //mech orientation
     if(this->horizontal_angle_diff_camera < this->horizontal_tracking_adjust_offset){this->bool_rotate_mech_right = true;}
     else {this->bool_rotate_mech_right = false;}
     if (this->horizontal_angle_diff_camera > this->horizontal_tracking_adjust_offset) {this->bool_rotate_mech_left = true;}
@@ -61,7 +82,7 @@ void enemy_interface::_physics_process(double delta){
     if(false){this->mech_movement_module_ptr->activate_move_mech_left();}
     if(!true){this->mech_movement_module_ptr->activate_activate_thrust();}
     else{this->mech_movement_module_ptr->deactivate_activate_thrust();}
-    if(true){this->mech_movement_module_ptr->activate_fire_light_weapon();}
+    if(!true){this->mech_movement_module_ptr->activate_fire_light_weapon();}
 }
 
 void enemy_interface::_ready(){
@@ -125,13 +146,13 @@ void enemy_interface::receive_player_radar_ping(godot::Vector3 position){
         this->vertical_angle_diff_camera *= -1;
 
         
-        godot::UtilityFunctions::print("vert camera diff debug");
+        //godot::UtilityFunctions::print("vert camera diff debug");
         //godot::UtilityFunctions::print(vec_enemy_to_player);
         //godot::UtilityFunctions::print(zy_E2P);
         //godot::UtilityFunctions::print(vec_camera_forward);
         //godot::UtilityFunctions::print(zy_CF);
-        godot::UtilityFunctions::print(this->bool_activate_look_down);
-        godot::UtilityFunctions::print(this->bool_activate_look_up);
+        //godot::UtilityFunctions::print(this->bool_activate_look_down);
+        //godot::UtilityFunctions::print(this->bool_activate_look_up);
         
     }
 
@@ -140,12 +161,41 @@ void enemy_interface::receive_player_radar_ping(godot::Vector3 position){
     //update player position at the end after calculations
     this->player_position = position;
 
-    godot::UtilityFunctions::print("player position update on enemy radar:");
-    godot::UtilityFunctions::print(this->player_position);
-    godot::UtilityFunctions::print(this->euc_dist_to_player);
-    godot::UtilityFunctions::print(this->vertical_angle_diff_body);
-    godot::UtilityFunctions::print(this->horizontal_angle_diff_camera);
-    godot::UtilityFunctions::print(this->vertical_angle_diff_camera);
-    godot::UtilityFunctions::print(this->player_movement_vector);
+    //godot::UtilityFunctions::print("player position update on enemy radar:");
+    //godot::UtilityFunctions::print(this->player_position);
+    //godot::UtilityFunctions::print(this->euc_dist_to_player);
+    //godot::UtilityFunctions::print(this->vertical_angle_diff_body);
+    //godot::UtilityFunctions::print(this->horizontal_angle_diff_camera);
+    //godot::UtilityFunctions::print(this->vertical_angle_diff_camera);
+    //godot::UtilityFunctions::print(this->player_movement_vector);
     
+}
+
+void enemy_interface::obstacle_single_raycast(){
+    godot::Ref<godot::World3D> world_3d = this->get_world_3d();
+    if (world_3d.is_null()) {
+        return;
+    }
+
+    godot::PhysicsDirectSpaceState3D *space_state = world_3d->get_direct_space_state();
+    if (space_state == nullptr) {
+        return;
+    }
+
+    godot::Vector3 origin = this->camera_ptr->get_global_transform().origin;
+    godot::Vector3 forward = (-1 * this->camera_ptr->get_global_transform().basis.get_column(2)).normalized();
+    godot::Vector3 right = this->camera_ptr->get_global_transform().basis.get_column(0).normalized();
+    float pitch_correction = godot::Math::deg_to_rad(11.0f);
+
+    godot::Vector3 corrected_forward = forward.rotated(right, pitch_correction).normalized();
+    godot::Vector3 end = origin + (corrected_forward * this->ray_length);
+
+    godot::Ref<godot::PhysicsRayQueryParameters3D> query = godot::PhysicsRayQueryParameters3D::create(origin, end, WALL_LAYER);
+    query->set_collide_with_areas(true);
+
+    godot::TypedArray<godot::RID> exclude;
+    exclude.push_back(this->mech_movement_module_ptr->get_rid());
+    query->set_exclude(exclude);
+
+    this->raycast_result = space_state->intersect_ray(query);
 }
