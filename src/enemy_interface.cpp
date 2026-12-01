@@ -28,45 +28,31 @@ void enemy_interface::_physics_process(double delta){
 
     //raycastying and obstacle detection
     this->obstacle_single_raycast();
-    if (!this->raycast_result.is_empty()) {
-        godot::Vector3 hit_pos = this->raycast_result["position"];
-        godot::Vector3 hit_normal = this->raycast_result["normal"];
-        godot::Object *collider = godot::Object::cast_to<godot::Object>(this->raycast_result["collider"]);
 
-        godot::UtilityFunctions::print(
-            "Ray Hit | Pos: ", hit_pos,
-            " | Normal: ", hit_normal,
-            " | Collider: ", collider ? collider->get_class() : "null"
-        );
-    } else {
-        godot::UtilityFunctions::print("Ray Miss");
+    //mode selection
+    if(this->euc_dist_to_player > this->strafe_distance){
+        this->pursuit_mode = true;
     }
 
-    //mech orientation
-    if(this->horizontal_angle_diff_camera < this->horizontal_tracking_adjust_offset){this->bool_rotate_mech_right = true;}
-    else {this->bool_rotate_mech_right = false;}
-    if (this->horizontal_angle_diff_camera > this->horizontal_tracking_adjust_offset) {this->bool_rotate_mech_left = true;}
-    else {this->bool_rotate_mech_left = false;}
+    //pursuit mode skeleton-----------------
+    if(this->pursuit_mode){
+        //mech orientation
+        this->track_player_via_rotation();
 
-    if(this->vertical_angle_diff_camera < this->vertical_tracking_adjust_offset){this->bool_activate_look_down = true;}
-    else {this->bool_activate_look_down = false;}
-    if (this->vertical_angle_diff_camera > this->vertical_tracking_adjust_offset) {this->bool_activate_look_up = true;}
-    else {this->bool_activate_look_up = false;}
-
-    //0000000000000000000000000000
-    //activate_look_up makes the enemy look down and vice verse i have no idea why possibky a bug in the movement module that only applies to the enemy-
-    //-im not touching the movement logic atp hope its an isolated bug
-    if(this->bool_activate_look_down && 1){
-        this->mech_movement_module_ptr->activate_look_up();
-        this->bool_activate_look_up = false;
-    }
-    if(this->bool_activate_look_up && 1){
-        this->mech_movement_module_ptr->activate_look_down();
-        this->bool_activate_look_down = false;
+        if(godot::Math::abs(this->horizontal_angle_diff_camera) < this->horizontal_angle_threshold_for_pursuit
+            && this->euc_dist_to_player > this->strafe_distance){
+            this->master_move = true;
+            this->bool_activate_move_mech_forward = true;
+        }
     }
 
-    if(false){this->mech_movement_module_ptr->activate_lock_horizontal_rotation();}
+    //rotation lock
+    if(this->bool_activate_lock_horizontal_rotation){
+        this->mech_movement_module_ptr->activate_lock_horizontal_rotation();
+        this->bool_activate_lock_horizontal_rotation = false;
+    }
 
+    //rotation executionn
     if(this->bool_rotate_mech_right){
         this->mech_movement_module_ptr->activate_rotate_mech_right(); 
         this->bool_rotate_mech_right = false;
@@ -76,13 +62,30 @@ void enemy_interface::_physics_process(double delta){
         this->bool_rotate_mech_left = false;
     }
 
-    if(false){this->mech_movement_module_ptr->activate_move_mech_forward();}
-    if(false){this->mech_movement_module_ptr->activate_move_mech_back();}
-    if(false){this->mech_movement_module_ptr->activate_move_mech_right();}
-    if(false){this->mech_movement_module_ptr->activate_move_mech_left();}
-    if(!true){this->mech_movement_module_ptr->activate_activate_thrust();}
+    //movement execution
+    if(this->master_move && this->bool_activate_move_mech_forward){
+        this->mech_movement_module_ptr->activate_move_mech_forward();
+        this->master_move = false;
+    }
+    if(this->master_move && !this->bool_activate_move_mech_forward){
+        this->mech_movement_module_ptr->activate_move_mech_back();
+        this->master_move = false;
+    }
+    if(this->master_move && this->bool_activate_move_mech_right){
+        this->mech_movement_module_ptr->activate_move_mech_right();
+        this->master_move = false;
+    }
+    if(this->master_move && !this->bool_activate_move_mech_right){
+        this->mech_movement_module_ptr->activate_move_mech_left();
+        this->master_move = false;
+    }
+
+    //thrusting
+    if(this->bool_activate_activate_thrust){this->mech_movement_module_ptr->activate_activate_thrust();}
     else{this->mech_movement_module_ptr->deactivate_activate_thrust();}
-    if(!true){this->mech_movement_module_ptr->activate_fire_light_weapon();}
+
+    //attacking
+    if(this->bool_activate_fire_light_weapon){this->mech_movement_module_ptr->activate_fire_light_weapon();}
 }
 
 void enemy_interface::_ready(){
@@ -198,4 +201,41 @@ void enemy_interface::obstacle_single_raycast(){
     query->set_exclude(exclude);
 
     this->raycast_result = space_state->intersect_ray(query);
+
+    //debug
+    if (!this->raycast_result.is_empty()) {
+        godot::Vector3 hit_pos = this->raycast_result["position"];
+        godot::Vector3 hit_normal = this->raycast_result["normal"];
+        godot::Object *collider = godot::Object::cast_to<godot::Object>(this->raycast_result["collider"]);
+
+        godot::UtilityFunctions::print( "Ray Hit | Pos: ", hit_pos, " | Normal: ", hit_normal, " | Collider: ", collider ? collider->get_class() : "null");
+    } 
+    
+    else {
+        godot::UtilityFunctions::print("Ray Miss");
+    }
+}
+
+void enemy_interface::track_player_via_rotation(){
+    if(this->horizontal_angle_diff_camera < this->horizontal_tracking_adjust_offset){this->bool_rotate_mech_right = true;}
+    else {this->bool_rotate_mech_right = false;}
+    if (this->horizontal_angle_diff_camera > this->horizontal_tracking_adjust_offset) {this->bool_rotate_mech_left = true;}
+    else {this->bool_rotate_mech_left = false;}
+
+    if(this->vertical_angle_diff_camera < this->vertical_tracking_adjust_offset){this->bool_activate_look_down = true;}
+    else {this->bool_activate_look_down = false;}
+    if (this->vertical_angle_diff_camera > this->vertical_tracking_adjust_offset) {this->bool_activate_look_up = true;}
+    else {this->bool_activate_look_up = false;}
+
+    //0000000000000000000000000000
+    //activate_look_up makes the enemy look down and vice verse i have no idea why possibky a bug in the movement module that only applies to the enemy-
+    //-im not touching the movement logic atp hope its an isolated bug
+    if(this->bool_activate_look_down && 1){
+        this->mech_movement_module_ptr->activate_look_up();
+        this->bool_activate_look_up = false;
+    }
+    if(this->bool_activate_look_up && 1){
+        this->mech_movement_module_ptr->activate_look_down();
+        this->bool_activate_look_down = false;
+    }
 }

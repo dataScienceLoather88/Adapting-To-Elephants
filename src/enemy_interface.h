@@ -27,10 +27,24 @@ private:
     bool bool_rotate_mech_left = false;
     bool bool_activate_look_up = false;
     bool bool_activate_look_down = false;
+    bool bool_activate_move_mech_forward = false;
+    bool bool_activate_move_mech_right = false;
+    bool bool_activate_activate_thrust = false;
+    bool bool_activate_fire_light_weapon = false;
+    bool bool_activate_lock_horizontal_rotation = true;
+    bool master_move = false;
 
     //obstacle detection stuff
     godot::Dictionary raycast_result;
     double ray_length = 75.0f;
+
+    //player pursuit stuff
+    double horizontal_angle_threshold_for_pursuit = 60.0f;
+    double strafe_distance = 75.0f;
+    
+    //enemy state mode triggers
+    bool obstacle_avoidance_mode = false;
+    bool pursuit_mode = false;
 
 protected:
     static void _bind_methods();
@@ -39,6 +53,7 @@ public:
     ~enemy_interface();
     void receive_player_radar_ping(godot::Vector3 position);
     void obstacle_single_raycast();
+    void track_player_via_rotation();
 
     void _process(double delta) override; 
     void _physics_process(double delta) override;   
