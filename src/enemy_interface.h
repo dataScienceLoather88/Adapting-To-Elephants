@@ -35,7 +35,7 @@ private:
     bool master_move = false;
 
     //obstacle detection stuff
-    godot::Dictionary raycast_result;
+    godot::Dictionary raycast_result[3];
     double ray_length = 75.0f;
 
     //player pursuit stuff
@@ -52,7 +52,7 @@ public:
     enemy_interface();
     ~enemy_interface();
     void receive_player_radar_ping(godot::Vector3 position);
-    void obstacle_single_raycast();
+    void obstacle_triple_raycast();
     void track_player_via_rotation();
 
     void _process(double delta) override; 

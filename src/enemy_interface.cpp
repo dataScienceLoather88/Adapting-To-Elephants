@@ -27,11 +27,16 @@ void enemy_interface::_physics_process(double delta){
     }
 
     //raycastying and obstacle detection
-    this->obstacle_single_raycast();
+    this->obstacle_triple_raycast();
 
     //mode selection
     if(this->euc_dist_to_player > this->strafe_distance){
         this->pursuit_mode = true;
+    }
+
+    if(!this->raycast_result[0].is_empty()){
+        this->obstacle_avoidance_mode = true;
+        this->pursuit_mode = false; 
     }
 
     //pursuit mode skeleton-----------------
@@ -44,6 +49,33 @@ void enemy_interface::_physics_process(double delta){
             this->master_move = true;
             this->bool_activate_move_mech_forward = true;
         }
+        
+        this->pursuit_mode = false;
+    }
+
+    //Obstacle avoidance skeleton------------------------
+    if(this->obstacle_avoidance_mode){
+        srand(time(NULL));
+        int left_open = 0;
+        int right_open = 0;
+        if(this->raycast_result[1].is_empty()){left_open = 1;}
+        if(this->raycast_result[2].is_empty()){right_open = 1;}
+
+        this->master_move = true;
+        if(left_open && !right_open){
+            this->bool_activate_move_mech_right = false;
+        }
+        else if(!left_open && right_open){
+            this->bool_activate_move_mech_right = true;
+        }
+        else if(left_open && right_open){
+            this->bool_activate_move_mech_right = false;
+        }
+        else {
+            this->master_move = false;
+        }
+
+        this->obstacle_avoidance_mode = false;
     }
 
     //rotation lock
@@ -174,7 +206,7 @@ void enemy_interface::receive_player_radar_ping(godot::Vector3 position){
     
 }
 
-void enemy_interface::obstacle_single_raycast(){
+void enemy_interface::obstacle_triple_raycast(){
     godot::Ref<godot::World3D> world_3d = this->get_world_3d();
     if (world_3d.is_null()) {
         return;
@@ -186,34 +218,68 @@ void enemy_interface::obstacle_single_raycast(){
     }
 
     godot::Vector3 origin = this->camera_ptr->get_global_transform().origin;
-    godot::Vector3 forward = (-1 * this->camera_ptr->get_global_transform().basis.get_column(2)).normalized();
-    godot::Vector3 right = this->camera_ptr->get_global_transform().basis.get_column(0).normalized();
-    float pitch_correction = godot::Math::deg_to_rad(11.0f);
+    godot::Basis cam_basis = this->camera_ptr->get_global_transform().basis;
 
-    godot::Vector3 corrected_forward = forward.rotated(right, pitch_correction).normalized();
-    godot::Vector3 end = origin + (corrected_forward * this->ray_length);
+    godot::Vector3 forward = (-cam_basis.get_column(2)).normalized();
+    godot::Vector3 right = cam_basis.get_column(0).normalized();
+    godot::Vector3 up = cam_basis.get_column(1).normalized();
 
-    godot::Ref<godot::PhysicsRayQueryParameters3D> query = godot::PhysicsRayQueryParameters3D::create(origin, end, WALL_LAYER);
-    query->set_collide_with_areas(true);
+    float pitch_angle = godot::Math::deg_to_rad(11.0f);
+    float yaw_angle = godot::Math::deg_to_rad(60.0f);
+
+    // Pitch forward and up together first
+    godot::Vector3 pitched_forward = forward.rotated(right, pitch_angle).normalized();
+    godot::Vector3 pitched_up = up.rotated(right, pitch_angle).normalized();
+
+    // Rotate around pitched_up for left (+60 deg) and right (-60 deg)
+    godot::Vector3 fwd_dir = pitched_forward;
+    godot::Vector3 left_dir = pitched_forward.rotated(pitched_up, yaw_angle).normalized();
+    godot::Vector3 right_dir = pitched_forward.rotated(pitched_up, -yaw_angle).normalized();
+
+    godot::Vector3 end_center = origin + (fwd_dir * this->ray_length);
+    godot::Vector3 end_left = origin + (left_dir * this->ray_length);
+    godot::Vector3 end_right = origin + (right_dir * this->ray_length);
 
     godot::TypedArray<godot::RID> exclude;
     exclude.push_back(this->mech_movement_module_ptr->get_rid());
-    query->set_exclude(exclude);
 
-    this->raycast_result = space_state->intersect_ray(query);
+    godot::Ref<godot::PhysicsRayQueryParameters3D> query_center =
+        godot::PhysicsRayQueryParameters3D::create(origin, end_center, WALL_LAYER);
+    query_center->set_collide_with_areas(true);
+    query_center->set_exclude(exclude);
+
+    godot::Ref<godot::PhysicsRayQueryParameters3D> query_left =
+        godot::PhysicsRayQueryParameters3D::create(origin, end_left, WALL_LAYER);
+    query_left->set_collide_with_areas(true);
+    query_left->set_exclude(exclude);
+
+    godot::Ref<godot::PhysicsRayQueryParameters3D> query_right =
+        godot::PhysicsRayQueryParameters3D::create(origin, end_right, WALL_LAYER);
+    query_right->set_collide_with_areas(true);
+    query_right->set_exclude(exclude);
+
+    this->raycast_result[0] = space_state->intersect_ray(query_center);
+    this->raycast_result[1] = space_state->intersect_ray(query_left);
+    this->raycast_result[2] = space_state->intersect_ray(query_right);
 
     //debug
-    if (!this->raycast_result.is_empty()) {
-        godot::Vector3 hit_pos = this->raycast_result["position"];
-        godot::Vector3 hit_normal = this->raycast_result["normal"];
-        godot::Object *collider = godot::Object::cast_to<godot::Object>(this->raycast_result["collider"]);
+    for (int i = 0; i < 3; i++) {
+        godot::Dictionary current_result = this->raycast_result[i];
+        if (!current_result.is_empty()) {
+            godot::Vector3 hit_pos = current_result["position"];
+            godot::Vector3 hit_normal = current_result["normal"];
+            godot::Object *collider = godot::Object::cast_to<godot::Object>(current_result["collider"]);
 
-        godot::UtilityFunctions::print( "Ray Hit | Pos: ", hit_pos, " | Normal: ", hit_normal, " | Collider: ", collider ? collider->get_class() : "null");
-    } 
-    
-    else {
-        godot::UtilityFunctions::print("Ray Miss");
+            godot::UtilityFunctions::print(
+                "Ray [", i, "] Hit | Pos: ", hit_pos,
+                " | Normal: ", hit_normal,
+                " | Collider: ", collider ? collider->get_class() : "null"
+            );
+        } else {
+            godot::UtilityFunctions::print("Ray [", i, "] Miss");
+        }
     }
+    godot::UtilityFunctions::print("--------------------------");
 }
 
 void enemy_interface::track_player_via_rotation(){
