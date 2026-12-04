@@ -45,6 +45,12 @@ private:
     //enemy state mode triggers
     bool obstacle_avoidance_mode = false;
     bool pursuit_mode = false;
+    bool obstacle_avoidance_exited_mode = false; bool obstacle_avoidance_flag = false;
+
+    //timers
+    double post_obstacle_avoidance_timer = 0.0f;
+    double post_obstacle_avoidance_timer_limit = 2.0f;
+
 
 protected:
     static void _bind_methods();

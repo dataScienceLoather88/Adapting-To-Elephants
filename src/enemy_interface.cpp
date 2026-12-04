@@ -26,6 +26,9 @@ void enemy_interface::_physics_process(double delta){
         return;
     }
 
+    //any timer updates r handled here
+    this->post_obstacle_avoidance_timer += delta;
+
     //raycastying and obstacle detection
     this->obstacle_triple_raycast();
 
@@ -37,6 +40,19 @@ void enemy_interface::_physics_process(double delta){
     if(!this->raycast_result[0].is_empty()){
         this->obstacle_avoidance_mode = true;
         this->pursuit_mode = false; 
+    }
+
+    if(this->obstacle_avoidance_flag && !this->obstacle_avoidance_mode){
+        this->obstacle_avoidance_exited_mode = true;
+        this->pursuit_mode = false;
+    }
+
+    //debug 
+    if(1){
+        godot::UtilityFunctions::print("---------------------");
+        godot::UtilityFunctions::print(this->pursuit_mode);
+        godot::UtilityFunctions::print(this->obstacle_avoidance_mode);
+        godot::UtilityFunctions::print(this->obstacle_avoidance_exited_mode);
     }
 
     //pursuit mode skeleton-----------------
@@ -55,7 +71,6 @@ void enemy_interface::_physics_process(double delta){
 
     //Obstacle avoidance skeleton------------------------
     if(this->obstacle_avoidance_mode){
-        srand(time(NULL));
         int left_open = 0;
         int right_open = 0;
         if(this->raycast_result[1].is_empty()){left_open = 1;}
@@ -76,7 +91,26 @@ void enemy_interface::_physics_process(double delta){
         }
 
         this->obstacle_avoidance_mode = false;
+        this->obstacle_avoidance_flag = true;
+
+        //reset timer here
+        this->post_obstacle_avoidance_timer = 0.0f;
     }
+
+    //obstacle avoidance exited mode-----------------------------------
+    if(this->obstacle_avoidance_exited_mode){
+        //check timer
+        if(this->post_obstacle_avoidance_timer >= this->post_obstacle_avoidance_timer_limit){
+            this->obstacle_avoidance_flag = false;
+        }
+
+        this->master_move = true;
+        this->bool_activate_move_mech_forward = true;
+
+        this->obstacle_avoidance_exited_mode = false;
+    }
+
+    
 
     //rotation lock
     if(this->bool_activate_lock_horizontal_rotation){
@@ -263,23 +297,25 @@ void enemy_interface::obstacle_triple_raycast(){
     this->raycast_result[2] = space_state->intersect_ray(query_right);
 
     //debug
-    for (int i = 0; i < 3; i++) {
-        godot::Dictionary current_result = this->raycast_result[i];
-        if (!current_result.is_empty()) {
-            godot::Vector3 hit_pos = current_result["position"];
-            godot::Vector3 hit_normal = current_result["normal"];
-            godot::Object *collider = godot::Object::cast_to<godot::Object>(current_result["collider"]);
+    if(0){
+        for (int i = 0; i < 3; i++) {
+            godot::Dictionary current_result = this->raycast_result[i];
+            if (!current_result.is_empty()) {
+                godot::Vector3 hit_pos = current_result["position"];
+                godot::Vector3 hit_normal = current_result["normal"];
+                godot::Object *collider = godot::Object::cast_to<godot::Object>(current_result["collider"]);
 
-            godot::UtilityFunctions::print(
-                "Ray [", i, "] Hit | Pos: ", hit_pos,
-                " | Normal: ", hit_normal,
-                " | Collider: ", collider ? collider->get_class() : "null"
-            );
-        } else {
-            godot::UtilityFunctions::print("Ray [", i, "] Miss");
+                godot::UtilityFunctions::print(
+                    "Ray [", i, "] Hit | Pos: ", hit_pos,
+                    " | Normal: ", hit_normal,
+                    " | Collider: ", collider ? collider->get_class() : "null"
+                );
+            } else {
+                godot::UtilityFunctions::print("Ray [", i, "] Miss");
+            }
         }
+        godot::UtilityFunctions::print("--------------------------");
     }
-    godot::UtilityFunctions::print("--------------------------");
 }
 
 void enemy_interface::track_player_via_rotation(){
