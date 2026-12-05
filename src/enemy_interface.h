@@ -2,6 +2,7 @@
 
 #include <godot_cpp/classes/node3d.hpp>
 #include <godot_cpp/classes/camera3d.hpp>
+#include <godot_cpp/classes/mesh_instance3d.hpp>
 
 class Mech_Movement;
 
@@ -9,6 +10,7 @@ class enemy_interface: public godot::Node3D{
     GDCLASS(enemy_interface, godot::Node3D);
 private:
     Mech_Movement *mech_movement_module_ptr = nullptr;
+    godot::MeshInstance3D *mode_debug_mesh_ptr = nullptr;
     godot::Camera3D *camera_ptr = nullptr;
 
     //positional variables relative to player
@@ -46,6 +48,7 @@ private:
     bool obstacle_avoidance_mode = false;
     bool pursuit_mode = false;
     bool obstacle_avoidance_exited_mode = false; bool obstacle_avoidance_flag = false;
+    bool reorient_mode = false;
 
     //timers
     double post_obstacle_avoidance_timer = 0.0f;

@@ -2,6 +2,19 @@
 
 [ext_resource type="PackedScene" uid="uid://bprthdp7xohr8" path="res://Placeholder_Player_Mech.tscn" id="1_7k104"]
 
+[sub_resource type="BoxMesh" id="BoxMesh_nxfp5"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_xtas6"]
+transparency = 1
+
 [node name="enemy_interface_root" type="enemy_interface" unique_id=502255264]
 
 [node name="mech_root" parent="." unique_id=1660284647 instance=ExtResource("1_7k104")]
+collision_layer = 4
+collision_mask = 3
+
+[node name="mode_debug_mesh" type="MeshInstance3D" parent="mech_root" unique_id=1499032248]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.3363822, 0)
+mesh = SubResource("BoxMesh_nxfp5")
+skeleton = NodePath("../..")
+surface_material_override/0 = SubResource("StandardMaterial3D_xtas6")

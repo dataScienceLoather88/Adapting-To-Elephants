@@ -47,6 +47,7 @@ void player_interface::_physics_process(double delta){
 
 void player_interface::_ready(){
     this->mech_movement_module_ptr = this->get_node<Mech_Movement>("mech_root");
+    this->camera_ptr = this->get_node<godot::Camera3D>("mech_root/camera_pivot/SpringArm3D/Camera3D");
 
     if(this->mech_movement_module_ptr){
         godot::UtilityFunctions::print("mech module loaded by player interface");
@@ -61,4 +62,11 @@ void player_interface::_ready(){
     }
     else
         godot::UtilityFunctions::print("mech module NOT loaded by player interface");
+
+    if(this->camera_ptr){
+        godot::UtilityFunctions::print("camera node loaded by player interface");
+        //this->camera_ptr->clear_current();
+    }
+    else
+        godot::UtilityFunctions::print("camera node NOT loaded by player interface");
 }

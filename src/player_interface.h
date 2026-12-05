@@ -1,6 +1,7 @@
 #pragma once
 
 #include <godot_cpp/classes/node3d.hpp>
+#include <godot_cpp/classes/camera3d.hpp>
 
 class Mech_Movement;
 
@@ -8,6 +9,7 @@ class player_interface: public godot::Node3D{
     GDCLASS(player_interface, godot::Node3D);
 private:
     Mech_Movement *mech_movement_module_ptr;
+    godot::Camera3D *camera_ptr = nullptr;
     double radar_ping_timer = 0.0f;
     double radar_ping_timer_max = 1.0f;
 protected:

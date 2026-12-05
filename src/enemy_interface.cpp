@@ -10,6 +10,7 @@
 #include <godot_cpp/classes/world3d.hpp>
 #include <godot_cpp/classes/physics_direct_space_state3d.hpp>
 #include <godot_cpp/classes/physics_ray_query_parameters3d.hpp>
+#include <godot_cpp/classes/material.hpp>
 
 enemy_interface::enemy_interface(){}
 enemy_interface::~enemy_interface(){}
@@ -39,7 +40,15 @@ void enemy_interface::_physics_process(double delta){
 
     if(!this->raycast_result[0].is_empty()){
         this->obstacle_avoidance_mode = true;
-        this->pursuit_mode = false; 
+        this->pursuit_mode = false;
+        
+        if(!this->raycast_result[1].is_empty() && !this->raycast_result[2].is_empty()){
+            this->obstacle_avoidance_mode = false;
+            this->reorient_mode = true;
+            this->obstacle_avoidance_flag = false; 
+            //obstacle avoidance would have been triggered last frame to warrant this so this flag must be 0- 
+            //-as to not trigger post avoidance mode from the obstacle avoidance mode flag being set to 0 here
+        }
     }
 
     if(this->obstacle_avoidance_flag && !this->obstacle_avoidance_mode){
@@ -50,9 +59,25 @@ void enemy_interface::_physics_process(double delta){
     //debug 
     if(1){
         godot::UtilityFunctions::print("---------------------");
-        godot::UtilityFunctions::print(this->pursuit_mode);
-        godot::UtilityFunctions::print(this->obstacle_avoidance_mode);
-        godot::UtilityFunctions::print(this->obstacle_avoidance_exited_mode);
+        godot::UtilityFunctions::print("PURSUIT            MODE: ", this->pursuit_mode);
+        godot::UtilityFunctions::print("OBSTACLE AVOIDANCE MODE: ", this->obstacle_avoidance_mode);
+        godot::UtilityFunctions::print("POST AVOIDANCE     MODE: ", this->obstacle_avoidance_exited_mode);
+        godot::UtilityFunctions::print("REORIENT           MODE: ", this->reorient_mode);
+        godot::UtilityFunctions::print(this->raycast_result[1].is_empty(), this->raycast_result[0].is_empty(), this->raycast_result[2].is_empty());
+        
+        if (this->mode_debug_mesh_ptr != nullptr) {
+        if (this->reorient_mode) {
+            this->mode_debug_mesh_ptr->get_surface_override_material(0)->set("albedo_color", godot::Color(1.0f, 0.2f, 0.2f, 0.65f));
+        } else if (this->obstacle_avoidance_mode) {
+            this->mode_debug_mesh_ptr->get_surface_override_material(0)->set("albedo_color", godot::Color(1.0f, 0.85f, 0.1f, 0.65f));
+        } else if (this->obstacle_avoidance_exited_mode) {
+            this->mode_debug_mesh_ptr->get_surface_override_material(0)->set("albedo_color", godot::Color(0.2f, 0.6f, 1.0f, 0.65f));
+        } else if (this->pursuit_mode) {
+            this->mode_debug_mesh_ptr->get_surface_override_material(0)->set("albedo_color", godot::Color(0.2f, 1.0f, 0.4f, 0.55f));
+        } else {
+            this->mode_debug_mesh_ptr->get_surface_override_material(0)->set("albedo_color", godot::Color(0.7f, 0.7f, 0.7f, 0.35f));
+        }
+}
     }
 
     //pursuit mode skeleton-----------------
@@ -77,6 +102,7 @@ void enemy_interface::_physics_process(double delta){
         if(this->raycast_result[2].is_empty()){right_open = 1;}
 
         this->master_move = true;
+        this->bool_activate_move_mech_forward = true;
         if(left_open && !right_open){
             this->bool_activate_move_mech_right = false;
         }
@@ -110,7 +136,20 @@ void enemy_interface::_physics_process(double delta){
         this->obstacle_avoidance_exited_mode = false;
     }
 
-    
+    if(this->reorient_mode){
+        this->bool_rotate_mech_right = true;
+        this->bool_activate_move_mech_forward = false; //move backwards while rotating to find a clear path. Simple steps for now
+        this->master_move = true;
+
+        this->reorient_mode = false;
+    }
+
+    //debug
+    if(1){
+        godot::UtilityFunctions::print("master move: ", this->master_move);
+        godot::UtilityFunctions::print("move forward: ", this->bool_activate_move_mech_forward);
+        godot::UtilityFunctions::print("rotate right: ", this->bool_rotate_mech_right);
+    }
 
     //rotation lock
     if(this->bool_activate_lock_horizontal_rotation){
@@ -147,37 +186,13 @@ void enemy_interface::_physics_process(double delta){
     }
 
     //thrusting
-    if(this->bool_activate_activate_thrust){this->mech_movement_module_ptr->activate_activate_thrust();}
+    if(this->bool_activate_activate_thrust){this->mech_movement_module_ptr->activate_activate_thrust(); this->bool_activate_activate_thrust = false;}
     else{this->mech_movement_module_ptr->deactivate_activate_thrust();}
 
     //attacking
-    if(this->bool_activate_fire_light_weapon){this->mech_movement_module_ptr->activate_fire_light_weapon();}
+    if(this->bool_activate_fire_light_weapon){this->mech_movement_module_ptr->activate_fire_light_weapon(); this->bool_activate_fire_light_weapon = false;}
 }
 
-void enemy_interface::_ready(){
-    this->mech_movement_module_ptr = this->get_node<Mech_Movement>("mech_root");
-    this->camera_ptr = this->get_node<godot::Camera3D>("mech_root/camera_pivot/SpringArm3D/Camera3D");
-
-    if(this->mech_movement_module_ptr){
-        godot::UtilityFunctions::print("mech module loaded by enemy interface");
-
-        uint32_t layer = PROJECTILE_LAYER;
-        uint32_t mask = WALL_LAYER | PLAYER_LAYER;
-        this->mech_movement_module_ptr->pass_down_projectile_mask_and_layer(layer, mask);
-
-        this->mech_movement_module_ptr->set_collision_layer(ENEMY_LAYER);
-        this->mech_movement_module_ptr->set_collision_mask(WALL_LAYER | PLAYER_LAYER);
-    }
-    else
-        godot::UtilityFunctions::print("mech module NOT loaded by enemy interface");
-
-    if(this->camera_ptr){
-        godot::UtilityFunctions::print("camera node loaded by enemy interface");
-        this->camera_ptr->clear_current();
-    }
-    else
-        godot::UtilityFunctions::print("camera node NOT loaded by enemy interface");
-}
 
 void enemy_interface::receive_player_radar_ping(godot::Vector3 position){
     
@@ -340,4 +355,37 @@ void enemy_interface::track_player_via_rotation(){
         this->mech_movement_module_ptr->activate_look_down();
         this->bool_activate_look_down = false;
     }
+}
+
+
+void enemy_interface::_ready(){
+    this->mech_movement_module_ptr = this->get_node<Mech_Movement>("mech_root");
+    this->mode_debug_mesh_ptr = this->get_node<godot::MeshInstance3D>("mech_root/mode_debug_mesh");
+    this->camera_ptr = this->get_node<godot::Camera3D>("mech_root/camera_pivot/SpringArm3D/Camera3D");
+
+    if(this->mech_movement_module_ptr){
+        godot::UtilityFunctions::print("mech module loaded by enemy interface");
+
+        uint32_t layer = PROJECTILE_LAYER;
+        uint32_t mask = WALL_LAYER | PLAYER_LAYER;
+        this->mech_movement_module_ptr->pass_down_projectile_mask_and_layer(layer, mask);
+
+        this->mech_movement_module_ptr->set_collision_layer(ENEMY_LAYER);
+        this->mech_movement_module_ptr->set_collision_mask(WALL_LAYER | PLAYER_LAYER);
+    }
+    else
+        godot::UtilityFunctions::print("mech module NOT loaded by enemy interface");
+
+    if(this->camera_ptr){
+        godot::UtilityFunctions::print("camera node loaded by enemy interface");
+        this->camera_ptr->clear_current();
+    }
+    else
+        godot::UtilityFunctions::print("camera node NOT loaded by enemy interface");
+
+    if(this->mode_debug_mesh_ptr){
+        godot::UtilityFunctions::print("debug mesh loaded by enemy interface");
+    }
+    else
+        godot::UtilityFunctions::print("debug mesh NOT loaded by enemy interface");
 }

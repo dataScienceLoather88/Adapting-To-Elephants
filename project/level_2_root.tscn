@@ -15,4 +15,4 @@
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.0631638, -180.02022)
 
 [node name="enemy_interface_root" parent="." unique_id=502255264 instance=ExtResource("4_y3u0g")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.0631638, 193.64844)
+transform = Transform3D(1.0000001, 0, 0, 0, 1, 0, 0, 0, 1.0000001, 0, 1.0631638, 193.64844)
