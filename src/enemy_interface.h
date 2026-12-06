@@ -37,8 +37,20 @@ private:
     bool master_move = false;
 
     //obstacle detection stuff
-    godot::Dictionary raycast_result[3];
+    double field_of_view_degrees = 120.0;
+    double ray_angle_difference_degrees = 10.0;
+    godot::Dictionary raycast_result[(120/10) + 1];
     double ray_length = 75.0f;
+    int left_bucket_criteria = 0;
+    int middle_bucket_criteria = 0;
+    int right_bucket_criteria = 0;
+    int left_bucket_threshold = 1; //max 5
+    int middle_bucket_threshold = 1; //max 3
+    int right_bucket_threshold = 1; //max 5
+    int left_bucket_angle_thresh = 20; //last included angle for which ray was emitted
+    int middle_bucket_angle_thresh = -10;
+    int right_bucket_angle_thresh = -60;
+    bool set_reorient_next_frame = false;
 
     //player pursuit stuff
     double horizontal_angle_threshold_for_pursuit = 60.0f;

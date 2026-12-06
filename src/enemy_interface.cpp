@@ -38,11 +38,11 @@ void enemy_interface::_physics_process(double delta){
         this->pursuit_mode = true;
     }
 
-    if(!this->raycast_result[0].is_empty()){
+    if(this->middle_bucket_criteria >= this->middle_bucket_threshold){
         this->obstacle_avoidance_mode = true;
         this->pursuit_mode = false;
         
-        if(!this->raycast_result[1].is_empty() && !this->raycast_result[2].is_empty()){
+        if(this->left_bucket_criteria >= this->left_bucket_threshold && this->right_bucket_criteria >= this->right_bucket_threshold){
             this->obstacle_avoidance_mode = false;
             this->reorient_mode = true;
             this->obstacle_avoidance_flag = false; 
@@ -56,28 +56,26 @@ void enemy_interface::_physics_process(double delta){
         this->pursuit_mode = false;
     }
 
+    if(this->set_reorient_next_frame){
+        this->reorient_mode = true;
+        this->obstacle_avoidance_mode = false;
+    }
+
     //debug 
     if(1){
-        godot::UtilityFunctions::print("---------------------");
-        godot::UtilityFunctions::print("PURSUIT            MODE: ", this->pursuit_mode);
-        godot::UtilityFunctions::print("OBSTACLE AVOIDANCE MODE: ", this->obstacle_avoidance_mode);
-        godot::UtilityFunctions::print("POST AVOIDANCE     MODE: ", this->obstacle_avoidance_exited_mode);
-        godot::UtilityFunctions::print("REORIENT           MODE: ", this->reorient_mode);
-        godot::UtilityFunctions::print(this->raycast_result[1].is_empty(), this->raycast_result[0].is_empty(), this->raycast_result[2].is_empty());
-        
         if (this->mode_debug_mesh_ptr != nullptr) {
-        if (this->reorient_mode) {
-            this->mode_debug_mesh_ptr->get_surface_override_material(0)->set("albedo_color", godot::Color(1.0f, 0.2f, 0.2f, 0.65f));
-        } else if (this->obstacle_avoidance_mode) {
-            this->mode_debug_mesh_ptr->get_surface_override_material(0)->set("albedo_color", godot::Color(1.0f, 0.85f, 0.1f, 0.65f));
-        } else if (this->obstacle_avoidance_exited_mode) {
-            this->mode_debug_mesh_ptr->get_surface_override_material(0)->set("albedo_color", godot::Color(0.2f, 0.6f, 1.0f, 0.65f));
-        } else if (this->pursuit_mode) {
-            this->mode_debug_mesh_ptr->get_surface_override_material(0)->set("albedo_color", godot::Color(0.2f, 1.0f, 0.4f, 0.55f));
-        } else {
-            this->mode_debug_mesh_ptr->get_surface_override_material(0)->set("albedo_color", godot::Color(0.7f, 0.7f, 0.7f, 0.35f));
+            if (this->reorient_mode) {
+                this->mode_debug_mesh_ptr->get_surface_override_material(0)->set("albedo_color", godot::Color(1.0f, 0.2f, 0.2f, 0.65f));
+            } else if (this->obstacle_avoidance_mode) {
+                this->mode_debug_mesh_ptr->get_surface_override_material(0)->set("albedo_color", godot::Color(1.0f, 0.85f, 0.1f, 0.65f));
+            } else if (this->obstacle_avoidance_exited_mode) {
+                this->mode_debug_mesh_ptr->get_surface_override_material(0)->set("albedo_color", godot::Color(0.2f, 0.6f, 1.0f, 0.65f));
+            } else if (this->pursuit_mode) {
+                this->mode_debug_mesh_ptr->get_surface_override_material(0)->set("albedo_color", godot::Color(0.2f, 1.0f, 0.4f, 0.55f));
+            } else {
+                this->mode_debug_mesh_ptr->get_surface_override_material(0)->set("albedo_color", godot::Color(0.7f, 0.7f, 0.7f, 0.35f));
+            }
         }
-}
     }
 
     //pursuit mode skeleton-----------------
@@ -98,8 +96,8 @@ void enemy_interface::_physics_process(double delta){
     if(this->obstacle_avoidance_mode){
         int left_open = 0;
         int right_open = 0;
-        if(this->raycast_result[1].is_empty()){left_open = 1;}
-        if(this->raycast_result[2].is_empty()){right_open = 1;}
+        if(!(left_bucket_criteria >= left_bucket_threshold)){left_open = 1;}
+        if(!(right_bucket_criteria >= right_bucket_threshold)){right_open = 1;}
 
         this->master_move = true;
         this->bool_activate_move_mech_forward = true;
@@ -142,10 +140,15 @@ void enemy_interface::_physics_process(double delta){
         this->master_move = true;
 
         this->reorient_mode = false;
+
+        this->set_reorient_next_frame = true;
+        if(this->middle_bucket_criteria < this->middle_bucket_threshold){ //forward bucket detects no obstacles
+            this->set_reorient_next_frame = false;
+        }
     }
 
     //debug
-    if(1){
+    if(0){
         godot::UtilityFunctions::print("master move: ", this->master_move);
         godot::UtilityFunctions::print("move forward: ", this->bool_activate_move_mech_forward);
         godot::UtilityFunctions::print("rotate right: ", this->bool_rotate_mech_right);
@@ -274,46 +277,50 @@ void enemy_interface::obstacle_triple_raycast(){
     godot::Vector3 up = cam_basis.get_column(1).normalized();
 
     float pitch_angle = godot::Math::deg_to_rad(11.0f);
-    float yaw_angle = godot::Math::deg_to_rad(60.0f);
 
     // Pitch forward and up together first
     godot::Vector3 pitched_forward = forward.rotated(right, pitch_angle).normalized();
     godot::Vector3 pitched_up = up.rotated(right, pitch_angle).normalized();
 
-    // Rotate around pitched_up for left (+60 deg) and right (-60 deg)
-    godot::Vector3 fwd_dir = pitched_forward;
-    godot::Vector3 left_dir = pitched_forward.rotated(pitched_up, yaw_angle).normalized();
-    godot::Vector3 right_dir = pitched_forward.rotated(pitched_up, -yaw_angle).normalized();
-
-    godot::Vector3 end_center = origin + (fwd_dir * this->ray_length);
-    godot::Vector3 end_left = origin + (left_dir * this->ray_length);
-    godot::Vector3 end_right = origin + (right_dir * this->ray_length);
-
     godot::TypedArray<godot::RID> exclude;
     exclude.push_back(this->mech_movement_module_ptr->get_rid());
 
-    godot::Ref<godot::PhysicsRayQueryParameters3D> query_center =
-        godot::PhysicsRayQueryParameters3D::create(origin, end_center, WALL_LAYER);
-    query_center->set_collide_with_areas(true);
-    query_center->set_exclude(exclude);
+    const int num_rays = static_cast<int>(this->field_of_view_degrees / this->ray_angle_difference_degrees) + 1;
+    const double half_fov = this->field_of_view_degrees * 0.5;
 
-    godot::Ref<godot::PhysicsRayQueryParameters3D> query_left =
-        godot::PhysicsRayQueryParameters3D::create(origin, end_left, WALL_LAYER);
-    query_left->set_collide_with_areas(true);
-    query_left->set_exclude(exclude);
+    this->left_bucket_criteria = 0;
+    this->right_bucket_criteria = 0;
+    this->middle_bucket_criteria = 0;
 
-    godot::Ref<godot::PhysicsRayQueryParameters3D> query_right =
-        godot::PhysicsRayQueryParameters3D::create(origin, end_right, WALL_LAYER);
-    query_right->set_collide_with_areas(true);
-    query_right->set_exclude(exclude);
+    // Fan from left (+half_fov) to right (-half_fov)
+    for (int i = 0; i < num_rays; ++i) {
+        double current_angle_deg = half_fov - (i * this->ray_angle_difference_degrees);
+        float yaw_rad = godot::Math::deg_to_rad(static_cast<float>(current_angle_deg));
 
-    this->raycast_result[0] = space_state->intersect_ray(query_center);
-    this->raycast_result[1] = space_state->intersect_ray(query_left);
-    this->raycast_result[2] = space_state->intersect_ray(query_right);
+        godot::Vector3 ray_dir = pitched_forward.rotated(pitched_up, yaw_rad).normalized();
+        godot::Vector3 ray_end = origin + (ray_dir * this->ray_length);
+
+        godot::Ref<godot::PhysicsRayQueryParameters3D> query =
+            godot::PhysicsRayQueryParameters3D::create(origin, ray_end, WALL_LAYER);
+        query->set_collide_with_areas(true);
+        query->set_exclude(exclude);
+
+        this->raycast_result[i] = space_state->intersect_ray(query);
+
+        if (!this->raycast_result[i].is_empty()) {
+            if (current_angle_deg >= static_cast<double>(left_bucket_angle_thresh)) {
+                ++left_bucket_criteria;
+            } else if (current_angle_deg >= static_cast<double>(middle_bucket_angle_thresh)) {
+                ++middle_bucket_criteria;
+            } else if (current_angle_deg >= static_cast<double>(right_bucket_angle_thresh)) {
+                ++right_bucket_criteria;
+            }
+        }
+    }
 
     //debug
     if(0){
-        for (int i = 0; i < 3; i++) {
+        for (int i = 0; i < num_rays; i++) {
             godot::Dictionary current_result = this->raycast_result[i];
             if (!current_result.is_empty()) {
                 godot::Vector3 hit_pos = current_result["position"];
@@ -330,6 +337,25 @@ void enemy_interface::obstacle_triple_raycast(){
             }
         }
         godot::UtilityFunctions::print("--------------------------");
+    }
+
+    if(1){
+        godot::UtilityFunctions::print(
+        godot::String("RAYS [0..12] empty: ") +
+        godot::String::num_int64(this->raycast_result[0].is_empty()) + " " +
+        godot::String::num_int64(this->raycast_result[1].is_empty()) + " " +
+        godot::String::num_int64(this->raycast_result[2].is_empty()) + " " +
+        godot::String::num_int64(this->raycast_result[3].is_empty()) + " " +
+        godot::String::num_int64(this->raycast_result[4].is_empty()) + " " +
+        godot::String::num_int64(this->raycast_result[5].is_empty()) + " " +
+        godot::String::num_int64(this->raycast_result[6].is_empty()) + " " +
+        godot::String::num_int64(this->raycast_result[7].is_empty()) + " " +
+        godot::String::num_int64(this->raycast_result[8].is_empty()) + " " +
+        godot::String::num_int64(this->raycast_result[9].is_empty()) + " " +
+        godot::String::num_int64(this->raycast_result[10].is_empty()) + " " +
+        godot::String::num_int64(this->raycast_result[11].is_empty()) + " " +
+        godot::String::num_int64(this->raycast_result[12].is_empty())
+        );
     }
 }
 
