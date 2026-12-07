@@ -38,9 +38,15 @@ void enemy_interface::_physics_process(double delta){
         this->pursuit_mode = true;
     }
 
+    if(this->euc_dist_to_player <= this->strafe_distance){
+        this->pursuit_mode = false;
+        this->strafe_mode = true;        
+    }
+
     if(this->middle_bucket_criteria >= this->middle_bucket_threshold){
         this->obstacle_avoidance_mode = true;
         this->pursuit_mode = false;
+        this->strafe_mode = false;
         
         if(this->left_bucket_criteria >= this->left_bucket_threshold && this->right_bucket_criteria >= this->right_bucket_threshold){
             this->obstacle_avoidance_mode = false;
@@ -54,6 +60,7 @@ void enemy_interface::_physics_process(double delta){
     if(this->obstacle_avoidance_flag && !this->obstacle_avoidance_mode){
         this->obstacle_avoidance_exited_mode = true;
         this->pursuit_mode = false;
+        this->strafe_mode = false;
     }
 
     if(this->set_reorient_next_frame){
@@ -66,13 +73,17 @@ void enemy_interface::_physics_process(double delta){
         if (this->mode_debug_mesh_ptr != nullptr) {
             if (this->reorient_mode) {
                 this->mode_debug_mesh_ptr->get_surface_override_material(0)->set("albedo_color", godot::Color(1.0f, 0.2f, 0.2f, 0.65f));
-            } else if (this->obstacle_avoidance_mode) {
+            } 
+            else if (this->obstacle_avoidance_mode) {
                 this->mode_debug_mesh_ptr->get_surface_override_material(0)->set("albedo_color", godot::Color(1.0f, 0.85f, 0.1f, 0.65f));
-            } else if (this->obstacle_avoidance_exited_mode) {
+            } 
+            else if (this->obstacle_avoidance_exited_mode) {
                 this->mode_debug_mesh_ptr->get_surface_override_material(0)->set("albedo_color", godot::Color(0.2f, 0.6f, 1.0f, 0.65f));
-            } else if (this->pursuit_mode) {
+            } 
+            else if (this->pursuit_mode) {
                 this->mode_debug_mesh_ptr->get_surface_override_material(0)->set("albedo_color", godot::Color(0.2f, 1.0f, 0.4f, 0.55f));
-            } else {
+            } 
+            else {
                 this->mode_debug_mesh_ptr->get_surface_override_material(0)->set("albedo_color", godot::Color(0.7f, 0.7f, 0.7f, 0.35f));
             }
         }
@@ -85,7 +96,7 @@ void enemy_interface::_physics_process(double delta){
 
         if(godot::Math::abs(this->horizontal_angle_diff_camera) < this->horizontal_angle_threshold_for_pursuit
             && this->euc_dist_to_player > this->strafe_distance){
-            this->master_move = true;
+            this->master_move_parallel = true;
             this->bool_activate_move_mech_forward = true;
         }
         
@@ -99,7 +110,9 @@ void enemy_interface::_physics_process(double delta){
         if(!(left_bucket_criteria >= left_bucket_threshold)){left_open = 1;}
         if(!(right_bucket_criteria >= right_bucket_threshold)){right_open = 1;}
 
-        this->master_move = true;
+        this->master_move_parallel = true;
+        this->master_move_perpendicular = true;
+
         this->bool_activate_move_mech_forward = true;
         if(left_open && !right_open){
             this->bool_activate_move_mech_right = false;
@@ -111,7 +124,8 @@ void enemy_interface::_physics_process(double delta){
             this->bool_activate_move_mech_right = false;
         }
         else {
-            this->master_move = false;
+            this->master_move_parallel = true;
+            this->master_move_perpendicular = true;
         }
 
         this->obstacle_avoidance_mode = false;
@@ -128,7 +142,7 @@ void enemy_interface::_physics_process(double delta){
             this->obstacle_avoidance_flag = false;
         }
 
-        this->master_move = true;
+        this->master_move_parallel = true;
         this->bool_activate_move_mech_forward = true;
 
         this->obstacle_avoidance_exited_mode = false;
@@ -137,7 +151,7 @@ void enemy_interface::_physics_process(double delta){
     if(this->reorient_mode){
         this->bool_rotate_mech_right = true;
         this->bool_activate_move_mech_forward = false; //move backwards while rotating to find a clear path. Simple steps for now
-        this->master_move = true;
+        this->master_move_parallel = true;
 
         this->reorient_mode = false;
 
@@ -147,9 +161,25 @@ void enemy_interface::_physics_process(double delta){
         }
     }
 
+    if(this->strafe_mode){
+        this->track_player_via_rotation();
+        this->master_move_parallel = true;
+        this->master_move_perpendicular = true;
+        if(this->euc_dist_to_player > this->strafing_threshold){
+            this->bool_activate_move_mech_forward = true;
+        }
+        else if (this->euc_dist_to_player < this->strafing_threshold){
+            this->bool_activate_move_mech_forward = false;
+        }
+        this->bool_activate_move_mech_right = true;
+        this->bool_activate_fire_light_weapon = true;
+        
+        this->strafe_mode = false;
+    }
+
     //debug
     if(0){
-        godot::UtilityFunctions::print("master move: ", this->master_move);
+        godot::UtilityFunctions::print("master move: ", this->master_move_parallel, this->master_move_perpendicular);
         godot::UtilityFunctions::print("move forward: ", this->bool_activate_move_mech_forward);
         godot::UtilityFunctions::print("rotate right: ", this->bool_rotate_mech_right);
     }
@@ -171,21 +201,21 @@ void enemy_interface::_physics_process(double delta){
     }
 
     //movement execution
-    if(this->master_move && this->bool_activate_move_mech_forward){
+    if(this->master_move_parallel && this->bool_activate_move_mech_forward){
         this->mech_movement_module_ptr->activate_move_mech_forward();
-        this->master_move = false;
+        this->master_move_parallel = false;
     }
-    if(this->master_move && !this->bool_activate_move_mech_forward){
+    if(this->master_move_parallel && !this->bool_activate_move_mech_forward){
         this->mech_movement_module_ptr->activate_move_mech_back();
-        this->master_move = false;
+        this->master_move_parallel = false;
     }
-    if(this->master_move && this->bool_activate_move_mech_right){
+    if(this->master_move_perpendicular && this->bool_activate_move_mech_right){
         this->mech_movement_module_ptr->activate_move_mech_right();
-        this->master_move = false;
+        this->master_move_perpendicular = false;
     }
-    if(this->master_move && !this->bool_activate_move_mech_right){
+    if(this->master_move_perpendicular && !this->bool_activate_move_mech_right){
         this->mech_movement_module_ptr->activate_move_mech_left();
-        this->master_move = false;
+        this->master_move_perpendicular = false;
     }
 
     //thrusting
@@ -404,7 +434,7 @@ void enemy_interface::_ready(){
 
     if(this->camera_ptr){
         godot::UtilityFunctions::print("camera node loaded by enemy interface");
-        this->camera_ptr->clear_current();
+        //this->camera_ptr->clear_current();
     }
     else
         godot::UtilityFunctions::print("camera node NOT loaded by enemy interface");

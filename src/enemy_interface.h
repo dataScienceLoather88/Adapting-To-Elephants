@@ -34,7 +34,8 @@ private:
     bool bool_activate_activate_thrust = false;
     bool bool_activate_fire_light_weapon = false;
     bool bool_activate_lock_horizontal_rotation = true;
-    bool master_move = false;
+    bool master_move_parallel = false;
+    bool master_move_perpendicular = false;
 
     //obstacle detection stuff
     double field_of_view_degrees = 120.0;
@@ -56,11 +57,15 @@ private:
     double horizontal_angle_threshold_for_pursuit = 60.0f;
     double strafe_distance = 75.0f;
     
+    //strafing stuff
+    double strafing_threshold = 60.0f;
+
     //enemy state mode triggers
     bool obstacle_avoidance_mode = false;
     bool pursuit_mode = false;
     bool obstacle_avoidance_exited_mode = false; bool obstacle_avoidance_flag = false;
     bool reorient_mode = false;
+    bool strafe_mode = false;
 
     //timers
     double post_obstacle_avoidance_timer = 0.0f;

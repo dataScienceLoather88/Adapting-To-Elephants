@@ -65,7 +65,7 @@ void player_interface::_ready(){
 
     if(this->camera_ptr){
         godot::UtilityFunctions::print("camera node loaded by player interface");
-        //this->camera_ptr->clear_current();
+        this->camera_ptr->clear_current();
     }
     else
         godot::UtilityFunctions::print("camera node NOT loaded by player interface");
