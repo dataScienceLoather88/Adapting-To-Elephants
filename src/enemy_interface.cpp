@@ -83,6 +83,9 @@ void enemy_interface::_physics_process(double delta){
             else if (this->pursuit_mode) {
                 this->mode_debug_mesh_ptr->get_surface_override_material(0)->set("albedo_color", godot::Color(0.2f, 1.0f, 0.4f, 0.55f));
             } 
+            else if (this->strafe_mode) {
+                this->mode_debug_mesh_ptr->get_surface_override_material(0)->set("albedo_color", godot::Color(0.72f, 0.38f, 1.0f, 0.65f));
+            }
             else {
                 this->mode_debug_mesh_ptr->get_surface_override_material(0)->set("albedo_color", godot::Color(0.7f, 0.7f, 0.7f, 0.35f));
             }
