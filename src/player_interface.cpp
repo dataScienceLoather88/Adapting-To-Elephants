@@ -70,3 +70,12 @@ void player_interface::_ready(){
     else
         godot::UtilityFunctions::print("camera node NOT loaded by player interface");
 }
+
+uint64_t player_interface::get_collision_id_for_comparision(){
+    return this->mech_movement_module_ptr->get_instance_id();
+}
+
+int player_interface::get_and_update_health(int update){
+    this->mech_movement_module_ptr->set_health(update);
+    return this->mech_movement_module_ptr->get_health();
+}

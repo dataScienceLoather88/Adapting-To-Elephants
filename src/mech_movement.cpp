@@ -309,3 +309,11 @@ void Mech_Movement::activate_fire_light_weapon() {this->fire_light_weapon = true
 void Mech_Movement::pass_down_projectile_mask_and_layer(uint32_t layer, uint32_t mask){
     this->light_weapon_ptr->pass_down_projectile_mask_and_layer(layer, mask);
 }
+
+int Mech_Movement::get_health(){
+    return this->health;
+}
+
+void Mech_Movement::set_health(int update){
+    this->health += update;
+}

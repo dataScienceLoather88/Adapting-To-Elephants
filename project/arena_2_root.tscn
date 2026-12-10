@@ -81,7 +81,7 @@ mesh = SubResource("CylinderMesh_xtas6")
 shape = SubResource("CylinderShape3D_tloms")
 
 [node name="general_obstacle_root" parent="." unique_id=1342370922 instance=ExtResource("1_fhwh2")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 121.488884, 0, 98.16945)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 66.42779, 0, 77.83852)
 
 [node name="StaticBody3D" parent="general_obstacle_root" index="0" unique_id=1026642989]
 transform = Transform3D(50, 0, 0, 0, 50, 0, 0, 0, 50, 0, 26.807243, 0)

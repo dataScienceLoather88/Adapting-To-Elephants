@@ -372,7 +372,8 @@ void enemy_interface::obstacle_triple_raycast(){
         godot::UtilityFunctions::print("--------------------------");
     }
 
-    if(1){
+    //debug
+    if(0){
         godot::UtilityFunctions::print(
         godot::String("RAYS [0..12] empty: ") +
         godot::String::num_int64(this->raycast_result[0].is_empty()) + " " +
@@ -447,4 +448,13 @@ void enemy_interface::_ready(){
     }
     else
         godot::UtilityFunctions::print("debug mesh NOT loaded by enemy interface");
+}
+
+uint64_t enemy_interface::get_collision_id_for_comparision(){
+    return this->mech_movement_module_ptr->get_instance_id();
+}
+
+int enemy_interface::get_and_update_health(int update){
+    this->mech_movement_module_ptr->set_health(update);
+    return this->mech_movement_module_ptr->get_health();
 }

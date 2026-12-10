@@ -80,6 +80,8 @@ public:
     void receive_player_radar_ping(godot::Vector3 position);
     void obstacle_triple_raycast();
     void track_player_via_rotation();
+    uint64_t get_collision_id_for_comparision();
+    int get_and_update_health(int update);
 
     void _process(double delta) override; 
     void _physics_process(double delta) override;   

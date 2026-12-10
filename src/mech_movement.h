@@ -9,6 +9,8 @@ class Mech_Movement: public godot::CharacterBody3D {
     GDCLASS(Mech_Movement, godot::CharacterBody3D);
 
 private:
+    int health = 100;
+
     double horizontal_acceleration = 15.0f;
     double ground_resistance = 10.0f;
     double air_resistance = 3.0f + 2.0f;
@@ -95,4 +97,6 @@ public:
     void activate_fire_light_weapon();
 
     void pass_down_projectile_mask_and_layer(uint32_t layer, uint32_t mask);
+    int get_health();
+    void set_health(int update);
 };

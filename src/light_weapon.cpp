@@ -36,8 +36,8 @@ void light_weapon::_physics_process(double delta){
         this->fire_request_approved_flag = false;
         this->timer_count = 0.0f;
 
-        godot::UtilityFunctions::print("firing");
-        godot::UtilityFunctions::print(this->camera_global_transform);
+        //godot::UtilityFunctions::print("firing");
+        //godot::UtilityFunctions::print(this->camera_global_transform);
     }    
 
 }

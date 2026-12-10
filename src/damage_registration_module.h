@@ -2,11 +2,16 @@
 
 #include<godot_cpp/classes/node.hpp>
 
+class enemy_interface;
+class player_interface;
+
 class damage_registration_module: public godot::Node{
     GDCLASS(damage_registration_module, godot::Node);
 private:
     godot::TypedArray<godot::Node> player_ptr_array;
     godot::TypedArray<godot::Node> enemy_ptr_array;
+    std::vector<enemy_interface *> enemy_interface_ptr_array;
+    std::vector<player_interface*> player_interface_ptr_array;
 protected:
     static void _bind_methods();
 public:

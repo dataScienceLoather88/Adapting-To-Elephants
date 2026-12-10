@@ -17,6 +17,8 @@ protected:
 public:
     player_interface();
     ~player_interface();
+    uint64_t get_collision_id_for_comparision();
+    int get_and_update_health(int update);
 
     void _process(double delta) override; 
     void _physics_process(double delta) override;   
